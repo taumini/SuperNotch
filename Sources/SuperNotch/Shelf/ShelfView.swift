@@ -685,10 +685,10 @@ final class ShelfNSView: NSView, NSDraggingSource, NSMenuDelegate, NSFilePromise
             transferTracker.finish(id: context.id)
         }
         do {
-            try Self.copyWithProgress(from: source, to: url, context: context)
-            if !copyMode {
-                // 复制完成后再把原件移入废纸篓，既不打断复制也不永久删除。
-                try FileManager.default.trashItem(at: source, resultingItemURL: nil)
+            if copyMode {
+                try Self.copyWithProgress(from: source, to: url, context: context)
+            } else {
+                try Self.move(from: source, to: url, context: context)
             }
             context.complete()
             completionHandler(nil)
@@ -717,6 +717,19 @@ final class ShelfNSView: NSView, NSDraggingSource, NSMenuDelegate, NSFilePromise
             }
         }
         return total
+    }
+
+    /// 移动：同卷直接改名（原子、瞬时），跨卷复制完成后删除源文件，不进废纸篓。
+    private static func move(from source: URL, to destination: URL, context: ShelfCopyContext) throws {
+        let srcVol = try? source.resourceValues(forKeys: [.volumeIdentifierKey]).volumeIdentifier
+        let dstVol = try? destination.deletingLastPathComponent()
+            .resourceValues(forKeys: [.volumeIdentifierKey]).volumeIdentifier
+        if let srcVol, let dstVol, srcVol.isEqual(dstVol) {
+            try FileManager.default.moveItem(at: source, to: destination)
+        } else {
+            try copyWithProgress(from: source, to: destination, context: context)
+            try FileManager.default.removeItem(at: source)
+        }
     }
 
     private static func copyWithProgress(from source: URL, to destination: URL, context: ShelfCopyContext) throws {

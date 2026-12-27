@@ -186,7 +186,7 @@ struct SettingsView: View {
                     .font(.system(size: 10))
                     .foregroundColor(.secondary)
                 Spacer()
-                Text("v1.8.0")
+                Text("v1.8.1")
                     .font(.system(size: 10))
                     .foregroundColor(.secondary)
             }
