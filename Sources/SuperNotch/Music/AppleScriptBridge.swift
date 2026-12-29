@@ -36,7 +36,7 @@ final class AppleScriptBridge {
             let output = script?.executeAndReturnError(&errorInfo)
             if let errorInfo {
                 let code = errorInfo["NSAppleScriptErrorNumber"] as? Int ?? -1
-                let message = errorInfo["NSAppleScriptErrorMessage"] as? String ?? L("AppleScript 执行失败", "AppleScript execution failed")
+                let message = errorInfo["NSAppleScriptErrorMessage"] as? String ?? "AppleScript 执行失败"
                 // -1743/-1744 未授权、-1719 需要认证、-10004 权限违例
                 if [-1743, -1744, -1719, -10004, -10005].contains(code) {
                     self.setDenied(true)
@@ -70,7 +70,7 @@ final class AppleScriptBridge {
         case .success(let raw):
             let parts = raw.components(separatedBy: Self.sep)
             if parts.first == "ERR" || parts.count < 12 {
-                let reason = parts.count > 1 ? parts[1] : L("\(source.displayName) 当前没有可读取的曲目", "\(source.displayName) has no readable track")
+                let reason = parts.count > 1 ? parts[1] : "\(source.displayName) 当前没有可读取的曲目"
                 completion(.failure(NSError(
                     domain: "SuperNotch.Music", code: -100,
                     userInfo: [NSLocalizedDescriptionKey: reason]

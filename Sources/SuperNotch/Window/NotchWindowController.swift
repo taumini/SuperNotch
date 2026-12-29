@@ -81,12 +81,12 @@ private final class NotchContainerView: NSView {
 
         // 2) 网页图片：落地成真实文件后再加入暂存区（异步，下载可能耗时）
         guard WebImageDrop.canHandle(pasteboard) else { return false }
-        onDropNotice?(L("正在保存网页图片…", "Saving web image…"))
+        onDropNotice?("正在保存网页图片…")
         WebImageDrop.materialize(pasteboard) { [weak self] result in
             switch result {
             case .success(let saved):
                 self?.onFilesDropped?([saved])
-                self?.onDropNotice?(L("已暂存网页图片：\(saved.lastPathComponent)", "Web image staged: \(saved.lastPathComponent)"))
+                self?.onDropNotice?("已暂存网页图片：\(saved.lastPathComponent)")
             case .failure(let error):
                 self?.onDropNotice?(error.localizedDescription)
                 NSLog("[SuperNotch] 网页图片暂存失败：\(error.localizedDescription)")

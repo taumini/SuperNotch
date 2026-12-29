@@ -23,8 +23,8 @@ struct Track: Equatable {
         return duration > 0 ? min(max(0, base), duration) : max(0, base)
     }
 
-    var displayName: String { name.isEmpty ? L("未在播放", "Not Playing") : name }
-    var displayArtist: String { artist.isEmpty ? L("未知艺人", "Unknown Artist") : artist }
+    var displayName: String { name.isEmpty ? "未在播放" : name }
+    var displayArtist: String { artist.isEmpty ? "未知艺人" : artist }
 
     static func == (lhs: Track, rhs: Track) -> Bool {
         lhs.id == rhs.id

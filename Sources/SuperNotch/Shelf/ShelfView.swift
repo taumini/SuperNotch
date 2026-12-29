@@ -465,7 +465,7 @@ final class ShelfNSView: NSView, NSDraggingSource, NSMenuDelegate, NSFilePromise
         let menu = NSMenu()
         let selectedItems = items.filter { selection.contains($0.id) }
         guard !selectedItems.isEmpty else {
-            let empty = NSMenuItem(title: L("把文件或网页图片拖到刘海即可暂存", "Drag files or web images onto the notch to stage them"), action: nil, keyEquivalent: "")
+            let empty = NSMenuItem(title: "把文件或网页图片拖到刘海即可暂存", action: nil, keyEquivalent: "")
             empty.isEnabled = false
             menu.addItem(empty)
             return menu
@@ -473,17 +473,17 @@ final class ShelfNSView: NSView, NSDraggingSource, NSMenuDelegate, NSFilePromise
         let urls = selectedItems.map(\.url)
         let ids = selectedItems.map(\.id)
 
-        let preview = NSMenuItem(title: L("快速查看（空格）", "Quick Look (Space)"), action: #selector(menuQuickLook(_:)), keyEquivalent: "")
+        let preview = NSMenuItem(title: "快速查看（空格）", action: #selector(menuQuickLook(_:)), keyEquivalent: "")
         preview.target = self
         preview.representedObject = urls.first
         menu.addItem(preview)
 
-        let reveal = NSMenuItem(title: L("在 Finder 中显示", "Reveal in Finder"), action: #selector(menuReveal(_:)), keyEquivalent: "")
+        let reveal = NSMenuItem(title: "在 Finder 中显示", action: #selector(menuReveal(_:)), keyEquivalent: "")
         reveal.target = self
         reveal.representedObject = urls
         menu.addItem(reveal)
 
-        let copy = NSMenuItem(title: L("复制路径", "Copy Path"), action: #selector(menuCopyPath(_:)), keyEquivalent: "")
+        let copy = NSMenuItem(title: "复制路径", action: #selector(menuCopyPath(_:)), keyEquivalent: "")
         copy.target = self
         copy.representedObject = urls
         menu.addItem(copy)
@@ -491,16 +491,16 @@ final class ShelfNSView: NSView, NSDraggingSource, NSMenuDelegate, NSFilePromise
         menu.addItem(.separator())
 
         if let first = urls.first {
-            let openDefault = NSMenuItem(title: L("用默认应用打开", "Open with Default App"), action: #selector(menuOpenDefault(_:)), keyEquivalent: "")
+            let openDefault = NSMenuItem(title: "用默认应用打开", action: #selector(menuOpenDefault(_:)), keyEquivalent: "")
             openDefault.target = self
             openDefault.representedObject = first
             menu.addItem(openDefault)
 
-            let openWith = NSMenuItem(title: L("打开方式", "Open With"), action: nil, keyEquivalent: "")
+            let openWith = NSMenuItem(title: "打开方式", action: nil, keyEquivalent: "")
             let submenu = NSMenu()
             let apps = NSWorkspace.shared.urlsForApplications(toOpen: first)
             if apps.isEmpty {
-                let none = NSMenuItem(title: L("无可用应用", "No Applications Available"), action: nil, keyEquivalent: "")
+                let none = NSMenuItem(title: "无可用应用", action: nil, keyEquivalent: "")
                 none.isEnabled = false
                 submenu.addItem(none)
             } else {
@@ -519,13 +519,13 @@ final class ShelfNSView: NSView, NSDraggingSource, NSMenuDelegate, NSFilePromise
 
         menu.addItem(.separator())
 
-        let selectAll = NSMenuItem(title: L("全选", "Select All"), action: #selector(menuSelectAll(_:)), keyEquivalent: "a")
+        let selectAll = NSMenuItem(title: "全选", action: #selector(menuSelectAll(_:)), keyEquivalent: "a")
         selectAll.target = self
         menu.addItem(selectAll)
 
         let removeTitle = selectedItems.count > 1
-            ? L("从暂存区移除 \(selectedItems.count) 项", "Remove \(selectedItems.count) Items from Shelf")
-            : L("从暂存区移除", "Remove from Shelf")
+            ? "从暂存区移除 \(selectedItems.count) 项"
+            : "从暂存区移除"
         let remove = NSMenuItem(title: removeTitle, action: #selector(menuRemove(_:)), keyEquivalent: "")
         remove.target = self
         remove.representedObject = ids
@@ -805,19 +805,18 @@ struct ShelfPanelView: View {
 
     private var hint: String {
         if let progress = state.shelfTransferProgress {
-            return L("正在传输… \(Int((progress * 100).rounded()))%", "Transferring… \(Int((progress * 100).rounded()))%")
+            return "正在传输… \(Int((progress * 100).rounded()))%"
         }
         if let notice = state.shelfNotice { return notice }
         if state.shelfItems.isEmpty {
-            return L("把文件或网页图片拖到刘海即可暂存", "Drag files or web images onto the notch to stage them")
+            return "把文件或网页图片拖到刘海即可暂存"
         }
         if state.dragOutActive {
             return state.dragCopyMode
-                ? L("⌥ 复制模式 · 原位置文件保留", "⌥ Copy mode · originals kept")
-                : L("移动模式 · 文件将搬到目标位置", "Move mode · files will be moved to the destination")
+                ? "⌥ 复制模式 · 原位置文件保留"
+                : "移动模式 · 文件将搬到目标位置"
         }
-        return L("\(state.shelfItems.count) 个项目 · ⌘A 全选 · 空格预览 · ⌥ 拖出复制",
-                 "\(state.shelfItems.count) items · ⌘A select all · Space to preview · ⌥ drag to copy")
+        return "\(state.shelfItems.count) 个项目 · ⌘A 全选 · 空格预览 · ⌥ 拖出复制"
     }
 
     var body: some View {
@@ -830,7 +829,7 @@ struct ShelfPanelView: View {
                                      : .white.opacity(0.55))
                 Spacer()
                 if !state.shelfItems.isEmpty {
-                    Button(state.shelfClearArmed ? L("确认清空？", "Clear everything?") : L("清空", "Clear")) {
+                    Button(state.shelfClearArmed ? "确认清空？" : "清空") {
                         if state.shelfClearArmed { state.clearShelf() } else { state.armShelfClear() }
                     }
                     .buttonStyle(.plain)
@@ -854,20 +853,20 @@ struct ShelfPanelView: View {
                     Image(systemName: "tray.and.arrow.down.fill")
                         .font(.system(size: 34))
                         .foregroundColor(.white.opacity(0.25))
-                    Text(L("拖动文件、文件夹或网页图片到刘海区域", "Drag files, folders or web images to the notch"))
+                    Text("拖动文件、文件夹或网页图片到刘海区域")
                         .font(.system(size: 12))
                         .foregroundColor(.white.opacity(0.42))
                     VStack(spacing: 4) {
-                        Text(L("网页图片另存到「应用程序支持/SuperNotch/WebImages」", "Web images are saved to Application Support/SuperNotch/WebImages"))
+                        Text("网页图片另存到「应用程序支持/SuperNotch/WebImages」")
                             .font(.system(size: 10))
                             .foregroundColor(.white.opacity(0.40))
-                        Text(L("直接拖出 = 移动 · 按住 ⌥ 拖出 = 复制", "Drag out = move · Hold ⌥ while dragging = copy"))
+                        Text("直接拖出 = 移动 · 按住 ⌥ 拖出 = 复制")
                             .font(.system(size: 10))
                             .foregroundColor(.white.opacity(0.38))
-                        Text(L("Cmd / Shift 可多选后一起拖出", "Use Cmd / Shift to select multiple items and drag together"))
+                        Text("Cmd / Shift 可多选后一起拖出")
                             .font(.system(size: 10))
                             .foregroundColor(.white.opacity(0.34))
-                        Text(L("空格预览 · ⌘A 全选 · 右键更多操作", "Space to preview · ⌘A select all · Right-click for more"))
+                        Text("空格预览 · ⌘A 全选 · 右键更多操作")
                             .font(.system(size: 10))
                             .foregroundColor(.white.opacity(0.30))
                     }

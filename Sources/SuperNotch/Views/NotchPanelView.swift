@@ -117,9 +117,9 @@ struct NotchPanelView: View {
 
             // 播放 / 暂存 两页切换
             HStack(spacing: 8) {
-                ModeTab(title: L("播放", "Player"), icon: "music.note", badge: 0,
+                ModeTab(title: "播放", icon: "music.note", badge: 0,
                         selected: !state.shelfMode) { state.shelfMode = false }
-                ModeTab(title: L("暂存", "Shelf"), icon: "tray.and.arrow.down",
+                ModeTab(title: "暂存", icon: "tray.and.arrow.down",
                         badge: state.shelfItems.count,
                         selected: state.shelfMode) { state.shelfMode = true }
                 Spacer(minLength: 0)
@@ -155,7 +155,7 @@ struct NotchPanelView: View {
 
                     // 曲目信息：居中，最大宽度与封面一致
                     VStack(spacing: 3) {
-                        Text(state.track?.displayName ?? L("未在播放", "Not Playing"))
+                        Text(state.track?.displayName ?? "未在播放")
                             .font(.system(size: 15, weight: .semibold))
                             .foregroundColor(.white)
                             .lineLimit(1)
@@ -221,7 +221,7 @@ struct NotchPanelView: View {
                             HStack(spacing: 4) {
                                 Image(systemName: "exclamationmark.triangle.fill")
                                     .font(.system(size: 9))
-                                Text(L("需要授权 · 点击开启", "Access Required · Click to Allow"))
+                                Text("需要授权 · 点击开启")
                                     .font(.system(size: 9.5))
                             }
                             .foregroundColor(.orange.opacity(0.95))
@@ -240,13 +240,13 @@ struct NotchPanelView: View {
     private var noMusicView: some View {
         VStack(spacing: 9) {
             MusicMark()
-            Text(L("Spotify / Apple Music 未运行", "Spotify / Apple Music Not Running"))
+            Text("Spotify / Apple Music 未运行")
                 .font(.system(size: 12.5, weight: .medium))
                 .foregroundColor(.white.opacity(0.86))
             HStack(spacing: 8) {
-                Button(L("启动 Spotify", "Open Spotify"), action: actions.openSpotify)
+                Button("启动 Spotify", action: actions.openSpotify)
                     .tint(Color(red: 0.11, green: 0.73, blue: 0.36))
-                Button(L("启动 Apple Music", "Open Apple Music"), action: actions.openAppleMusic)
+                Button("启动 Apple Music", action: actions.openAppleMusic)
                     .tint(Color(red: 0.98, green: 0.32, blue: 0.38))
             }
             .buttonStyle(.borderedProminent)
@@ -275,7 +275,7 @@ struct NotchPanelView: View {
                 Color.black.opacity(0.78)
                 HStack(spacing: 5) {
                     Image(systemName: "plus.circle.fill")
-                    Text(L("松手暂存", "Drop to Stage"))
+                    Text("松手暂存")
                 }
                 .font(.system(size: 10.5, weight: .medium))
                 .foregroundColor(.white)

@@ -43,6 +43,7 @@ MACOS="$APP/Contents/MacOS"
 RES="$APP/Contents/Resources"
 
 echo "▸ [3/6] 组装 .app bundle"
+rm -rf "$RES"
 mkdir -p "$MACOS" "$RES"
 cp -f "$BIN" "$MACOS/SuperNotch"
 chmod 755 "$MACOS/SuperNotch"
@@ -50,9 +51,6 @@ cp -f "$ROOT/Resources/Info.plist" "$APP/Contents/Info.plist"
 # 应用图标与菜单栏模板图标（缺文件时跳过，便于纯命令行构建）
 for asset in "Resources/AppIcon.icns" "Resources/Icons/MenuBarIcon.png"; do
     if [ -f "$ROOT/$asset" ]; then cp -f "$ROOT/$asset" "$RES/"; fi
-done
-for lproj in "$ROOT"/Resources/*.lproj; do
-    if [ -d "$lproj" ]; then cp -R "$lproj" "$RES/"; fi
 done
 printf 'APPL????' > "$APP/Contents/PkgInfo"
 plutil -lint "$APP/Contents/Info.plist" >/dev/null

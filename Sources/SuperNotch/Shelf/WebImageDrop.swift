@@ -17,11 +17,11 @@ enum WebImageDrop {
 
         var errorDescription: String? {
             switch self {
-            case .noImage: return L("拖拽内容里没有可用的图片", "No usable image in what was dragged")
-            case .notAnImage: return L("链接指向的不是图片", "The link does not point to an image")
-            case .tooLarge: return L("图片超过 20 MB 上限", "Image exceeds the 20 MB limit")
-            case .downloadFailed(let msg): return L("图片下载失败：\(msg)", "Image download failed: \(msg)")
-            case .writeFailed(let msg): return L("图片保存失败：\(msg)", "Failed to save image: \(msg)")
+            case .noImage: return "拖拽内容里没有可用的图片"
+            case .notAnImage: return "链接指向的不是图片"
+            case .tooLarge: return "图片超过 20 MB 上限"
+            case .downloadFailed(let msg): return "图片下载失败：\(msg)"
+            case .writeFailed(let msg): return "图片保存失败：\(msg)"
             }
         }
     }
@@ -140,7 +140,7 @@ enum WebImageDrop {
             let attrs = try? FileManager.default.attributesOfItem(atPath: tmpURL.path)
             let size = (attrs?[.size] as? NSNumber)?.intValue ?? 0
             guard size > 0 else {
-                finish(.failure(.downloadFailed(L("响应为空", "Empty response"))), completion)
+                finish(.failure(.downloadFailed("响应为空")), completion)
                 return
             }
             guard size <= maxImageBytes else {
@@ -148,7 +148,7 @@ enum WebImageDrop {
                 return
             }
             guard let data = try? Data(contentsOf: tmpURL) else {
-                finish(.failure(.downloadFailed(L("无法读取下载内容", "Unable to read downloaded content"))), completion)
+                finish(.failure(.downloadFailed("无法读取下载内容")), completion)
                 return
             }
             guard let ext = imageExtension(of: data)
@@ -247,7 +247,7 @@ enum WebImageDrop {
         let fm = FileManager.default
         let dir = saveDirectory
         try fm.createDirectory(at: dir, withIntermediateDirectories: true)
-        let safe = sanitize(baseName?.isEmpty == false ? baseName! : L("网页图片", "Web Image"))
+        let safe = sanitize(baseName?.isEmpty == false ? baseName! : "网页图片")
         let formatter = DateFormatter()
         formatter.dateFormat = "yyyyMMdd-HHmmss"
         let stamp = formatter.string(from: Date())
@@ -273,7 +273,7 @@ enum WebImageDrop {
             name = name.replacingOccurrences(of: illegal, with: "-")
         }
         name = name.trimmingCharacters(in: CharacterSet(charactersIn: ". "))
-        if name.isEmpty { name = L("网页图片", "Web Image") }
+        if name.isEmpty { name = "网页图片" }
         if name.count > 50 { name = String(name.prefix(50)) }
         return name
     }

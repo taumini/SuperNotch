@@ -192,9 +192,7 @@ final class MusicMonitor {
         }
         if tracks.isEmpty {
             if let denied = running.first(where: { bridges[$0]?.isDenied == true }) {
-                state.statusMessage = L(
-                    "自动化权限未开启：系统设置 → 隐私与安全性 → 自动化 → 勾选 SuperNotch 控制 \(denied.displayName)",
-                    "Automation permission is off: System Settings → Privacy & Security → Automation → enable SuperNotch controlling \(denied.displayName)")
+                state.statusMessage = "自动化权限未开启：系统设置 → 隐私与安全性 → 自动化 → 勾选 SuperNotch 控制 \(denied.displayName)"
             }
             return
         }
@@ -317,9 +315,7 @@ final class MusicMonitor {
     private func finish(_ result: Result<Void, Error>, source: MusicSource) {
         if case .failure = result, bridges[source]?.isDenied == true {
             DispatchQueue.main.async { [weak self] in
-                self?.state.statusMessage = L(
-                    "无法控制 \(source.displayName)：请在 系统设置 → 隐私与安全性 → 自动化 中允许 SuperNotch",
-                    "Can't control \(source.displayName): allow SuperNotch in System Settings → Privacy & Security → Automation")
+                self?.state.statusMessage = "无法控制 \(source.displayName)：请在 系统设置 → 隐私与安全性 → 自动化 中允许 SuperNotch"
             }
         }
         refreshSoon()

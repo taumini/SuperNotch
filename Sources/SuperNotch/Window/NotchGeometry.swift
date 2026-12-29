@@ -68,6 +68,6 @@ extension NSScreen {
     }
 
     var displayName: String {
-        localizedName.isEmpty ? L("显示器 \(displayID)", "Display \(displayID)") : localizedName
+        localizedName.isEmpty ? "显示器 \(displayID)" : localizedName
     }
 }

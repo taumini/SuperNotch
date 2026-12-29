@@ -1,24 +1,21 @@
 import AppKit
 import SwiftUI
-import Combine
 
-final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
+final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWindowDelegate {
     private let state = AppState()
     private lazy var monitor = MusicMonitor(state: state)
     private var notchController: NotchWindowController?
     private var statusItem: NSStatusItem?
     private var settingsWindow: NSWindow?
+    private var updateWindow: NSWindow?
+    private var updateTimer: Timer?
     private var screenObserver: NSObjectProtocol?
     private var isPinned = false
     private var hotKeys: GlobalHotKeyManager?
-    private var languageCancellable: AnyCancellable?
 
     // MARK: - 启动
     func applicationDidFinishLaunching(_ notification: Notification) {
         setupStatusItem()
-        languageCancellable = state.$language.sink { [weak self] _ in
-            self?.refreshLocalizedChrome()
-        }
         let screen = resolvedScreen()
         notchController = NotchWindowController(
             state: state,
@@ -27,6 +24,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         )
         monitor.start()
         setupHotKeys()
+        Updater.shared.onUpdateFound = { [weak self] info in self?.showUpdatePrompt(info) }
+        // 启动 3 秒后检查一次，此后每 30 分钟确认是否已满 24 小时（实际每天最多请求 GitHub 一次）
+        DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+            Task { @MainActor in Updater.shared.autoCheckIfDue() }
+        }
+        updateTimer = Timer.scheduledTimer(withTimeInterval: 30 * 60, repeats: true) { _ in
+            Task { @MainActor in Updater.shared.autoCheckIfDue() }
+        }
 
         let arguments = Set(CommandLine.arguments.dropFirst())
         if arguments.contains("--diagnose") {
@@ -127,8 +132,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 image?.isTemplate = true
             }
             button.image = image
-            button.toolTip = L("SuperNotch — 悬停刘海查看 Spotify / Apple Music / 暂存文件",
-                               "SuperNotch — Hover the notch for Spotify / Apple Music / Shelf")
+            button.toolTip = "SuperNotch — 悬停刘海查看 Spotify / Apple Music / 暂存文件"
         }
         let menu = NSMenu()
         menu.delegate = self
@@ -145,11 +149,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
         let nowPlaying: String
         if !state.musicRunning {
-            nowPlaying = "  " + L("Spotify / Apple Music 未运行", "Spotify / Apple Music Not Running")
+            nowPlaying = "  " + "Spotify / Apple Music 未运行"
         } else if let track = state.track {
             nowPlaying = "  \(track.isPlaying ? "▶" : "⏸")  \(track.name) — \(track.artist)"
         } else {
-            nowPlaying = "  " + L("等待播放…", "Waiting for playback…")
+            nowPlaying = "  " + "等待播放…"
         }
         let info = NSMenuItem(title: String(nowPlaying.prefix(48)), action: nil, keyEquivalent: "")
         info.isEnabled = false
@@ -157,34 +161,34 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
         menu.addItem(.separator())
 
-        let pin = menuItem(L("保持面板展开", "Keep Panel Expanded"), action: #selector(togglePin(_:)))
+        let pin = menuItem("保持面板展开", action: #selector(togglePin(_:)))
         pin.state = isPinned ? .on : .off
         menu.addItem(pin)
-        menu.addItem(menuItem(L("打开暂存区", "Open Shelf"), action: #selector(showShelf)))
-        menu.addItem(menuItem(L("在 \(state.activeMusicSource.displayName) 中打开", "Open in \(state.activeMusicSource.displayName)"),
+        menu.addItem(menuItem("打开暂存区", action: #selector(showShelf)))
+        menu.addItem(menuItem("在 \(state.activeMusicSource.displayName) 中打开",
                               action: #selector(openInMusicMenu)))
-        menu.addItem(menuItem(L("偏好设置…", "Settings…"), action: #selector(openSettings)))
+        menu.addItem(menuItem("偏好设置…", action: #selector(openSettings)))
 
         let displayMenu = NSMenu()
-        let auto = menuItem(L("自动（优先刘海屏幕）", "Automatic (prefer notch display)"), action: #selector(selectScreen(_:)), object: NSNumber(value: UInt32(0)))
+        let auto = menuItem("自动（优先刘海屏幕）", action: #selector(selectScreen(_:)), object: NSNumber(value: UInt32(0)))
         auto.state = state.targetDisplay == 0 ? .on : .off
         displayMenu.addItem(auto)
         displayMenu.addItem(.separator())
         for option in screenOptions() {
             let entry = menuItem(
-                option.hasNotch ? L("\(option.name) · 刘海", "\(option.name) · Notch") : option.name,
+                option.hasNotch ? "\(option.name) · 刘海" : option.name,
                 action: #selector(selectScreen(_:)),
                 object: NSNumber(value: option.id)
             )
             entry.state = state.targetDisplay == option.id ? .on : .off
             displayMenu.addItem(entry)
         }
-        let displayItem = NSMenuItem(title: L("显示位置", "Display"), action: nil, keyEquivalent: "")
+        let displayItem = NSMenuItem(title: "显示位置", action: nil, keyEquivalent: "")
         displayItem.submenu = displayMenu
         menu.addItem(displayItem)
 
         menu.addItem(.separator())
-        menu.addItem(menuItem(L("退出 SuperNotch", "Quit SuperNotch"), action: #selector(quit), keyEquivalent: "q"))
+        menu.addItem(menuItem("退出 SuperNotch", action: #selector(quit), keyEquivalent: "q"))
     }
 
     private func menuItem(_ title: String, action: Selector,
@@ -250,11 +254,35 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         NSApp.terminate(nil)
     }
 
-    /// 语言切换后同步那些不会自动重绘的原生窗口元素
-    private func refreshLocalizedChrome() {
-        settingsWindow?.title = L("SuperNotch 设置", "SuperNotch Settings")
-        statusItem?.button?.toolTip = L("SuperNotch — 悬停刘海查看 Spotify / Apple Music / 暂存文件",
-                                        "SuperNotch — Hover the notch for Spotify / Apple Music / Shelf")
+    private func showUpdatePrompt(_ info: UpdateInfo) {
+        if let window = updateWindow, window.isVisible {
+            window.makeKeyAndOrderFront(nil)
+            NSApp.activate(ignoringOtherApps: true)
+            return
+        }
+        let root = UpdatePromptView(updater: .shared, info: info) { [weak self] in
+            self?.updateWindow?.close()
+        }
+        let window = NSWindow(
+            contentRect: NSRect(x: 0, y: 0, width: 400, height: 360),
+            styleMask: [.titled, .closable],
+            backing: .buffered,
+            defer: false
+        )
+        window.title = "软件更新"
+        window.contentViewController = NSHostingController(rootView: root)
+        window.isReleasedWhenClosed = false
+        window.delegate = self
+        window.center()
+        window.makeKeyAndOrderFront(nil)
+        NSApp.activate(ignoringOtherApps: true)
+        updateWindow = window
+    }
+
+    func windowWillClose(_ notification: Notification) {
+        guard let window = notification.object as? NSWindow else { return }
+        if window === updateWindow { updateWindow = nil }
+        if window === settingsWindow { settingsWindow = nil }
     }
 
     @objc private func openSettings() {
@@ -268,7 +296,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let root = SettingsView(
             state: state,
             actions: monitor.makeActions(),
-            screens: screenOptions()
+            screens: screenOptions(),
+            updater: .shared
         ) { [weak self] id in
             self?.changeTargetDisplay(id)
         }
@@ -278,8 +307,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             backing: .buffered,
             defer: false
         )
-        window.title = L("SuperNotch 设置", "SuperNotch Settings")
+        window.title = "SuperNotch 设置"
         window.contentViewController = NSHostingController(rootView: root)
+        window.delegate = self
         window.isReleasedWhenClosed = false
         window.center()
         window.makeKeyAndOrderFront(nil)

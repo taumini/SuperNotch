@@ -53,13 +53,7 @@ final class AppState: ObservableObject {
     /// 当前目标屏幕的刘海高度，面板内容需要避开
     @Published var contentTopInset: CGFloat = 30
     @Published var targetHasNotch: Bool = false
-    @Published var targetScreenName: String = L("自动", "Auto")
-
-    // MARK: - 语言
-    /// 界面语言，改动后立即持久化并触发界面重绘
-    @Published var language: AppLanguage = L10n.current {
-        didSet { defaults.set(language.rawValue, forKey: Keys.language) }
-    }
+    @Published var targetScreenName: String = "自动"
 
     // MARK: - 偏好设置
     @Published var hoverDelay: Double {
@@ -80,6 +74,12 @@ final class AppState: ObservableObject {
     @Published var disableOnFullscreen: Bool {
         didSet { defaults.set(disableOnFullscreen, forKey: Keys.disableOnFullscreen) }
     }
+    /// true = 启动时自动检查并安装 GitHub Releases 上的新版本（默认开启）
+    @Published var autoUpdate: Bool {
+        didSet { defaults.set(autoUpdate, forKey: Keys.autoUpdate) }
+    }
+
+    static let autoUpdateKey = "SN.autoUpdate"
 
     private enum Keys {
         static let hoverDelay = "SN.hoverDelay"
@@ -88,7 +88,7 @@ final class AppState: ObservableObject {
         static let disableOnFullscreen = "SN.disableOnFullscreen"
         static let shelfPaths = "SN.shelfPaths"
         static let shelfRemoveOnDragOut = "SN.shelfRemoveOnDragOut"
-        static let language = "SN.language"
+        static let autoUpdate = AppState.autoUpdateKey
     }
 
     private var artworkKey: String?
@@ -100,6 +100,7 @@ final class AppState: ObservableObject {
         seamlessBlack = (defaults.object(forKey: Keys.seamlessBlack) as? Bool) ?? true
         disableOnFullscreen = (defaults.object(forKey: Keys.disableOnFullscreen) as? Bool) ?? true
         shelfRemoveOnDragOut = (defaults.object(forKey: Keys.shelfRemoveOnDragOut) as? Bool) ?? true
+        autoUpdate = (defaults.object(forKey: Keys.autoUpdate) as? Bool) ?? true
         // 以系统实际状态初始化开机启动开关
         launchAtLogin = (SMAppService.mainApp.status == .enabled)
         // 恢复暂存区：路径失效（文件已被移走/删除）的项直接丢弃
@@ -229,8 +230,7 @@ final class AppState: ObservableObject {
             }
         } catch {
             // 失败时不改开关状态，把原因显示在设置页
-            loginItemMessage = L("设置失败：\(error.localizedDescription)",
-                                 "Couldn't change the setting: \(error.localizedDescription)")
+            loginItemMessage = "设置失败：\(error.localizedDescription)"
         }
         refreshLaunchAtLogin()
     }
@@ -244,12 +244,10 @@ final class AppState: ObservableObject {
             loginItemMessage = nil
         case .requiresApproval:
             launchAtLogin = false
-            loginItemMessage = L("已登记，尚需在「系统设置 › 通用 › 登录项」中允许 SuperNotch。",
-                                 "Registered — still needs your approval in System Settings › General › Login Items.")
+            loginItemMessage = "已登记，尚需在「系统设置 › 通用 › 登录项」中允许 SuperNotch。"
         case .notFound:
             launchAtLogin = false
-            loginItemMessage = L("系统未找到登录项，请把 App 放到「应用程序」文件夹后重试。",
-                                 "Login item not found. Move the app to the Applications folder and try again.")
+            loginItemMessage = "系统未找到登录项，请把 App 放到「应用程序」文件夹后重试。"
         default:
             // .notRegistered：正常未开启
             launchAtLogin = false
